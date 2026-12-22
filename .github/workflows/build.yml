@@ -8,7 +8,7 @@ on:
     - cron: "0 3 * * 1"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: sabah-cloudstream-build
@@ -49,7 +49,16 @@ jobs:
           finished_at=$(date +%s)
           echo "SabahPerf: signed debug build completed in $((finished_at - started_at)) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload signed debug APK
+      - name: Publish browser-downloadable APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(find cloudstream/app/build/outputs/apk/stable/debug -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk"
+          gh release view sabah-debug-latest >/dev/null 2>&1 || gh release create sabah-debug-latest --title "Sabah CloudStream Debug" --notes "Latest automatically built debug APK. For Android TV and phone testing." --prerelease
+          gh release upload sabah-debug-latest "$apk" --clobber
+
+      - name: Upload signed debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Sabah-CloudStream-Debug-APK
