@@ -12,19 +12,19 @@ def replace_once(path: str, old: str, new: str) -> None:
 
 # Give this build a distinct Android package so it can coexist with official CloudStream.
 replace_once(
-    "app/build.gradle.kts",
+    "cloudstream/app/build.gradle.kts",
     'applicationId = "com.lagradost.cloudstream3"',
     'applicationId = "com.lagradost.cloudstream3.sabah"'
 )
 
 # Cache repository metadata used by the extension statistics screen for ten minutes.
 replace_once(
-    "app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt",
+    "cloudstream/app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt",
     "import kotlinx.serialization.Serializable\n",
     "import kotlinx.serialization.Serializable\nimport kotlinx.coroutines.sync.Mutex\nimport kotlinx.coroutines.sync.withLock\nimport com.lagradost.cloudstream3.plugins.PluginWrapper\n"
 )
 replace_once(
-    "app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt",
+    "cloudstream/app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt",
     "    //TODO CACHE GET REQUESTS\n    // DO not use viewModelScope.launchSafe, it will ANR on slow internet\n    fun loadStats() = ioSafe {",
     """    // Cache repository metadata to avoid repeating network requests when reopening extension settings.
     private val repositoryCacheMutex = Mutex()
@@ -50,7 +50,7 @@ replace_once(
     fun loadStats() = ioSafe {"""
 )
 replace_once(
-    "app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt",
+    "cloudstream/app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt",
     """        val onlinePlugins = urls.toList().amap {
             RepositoryManager.getRepoPlugins(it)?.toList() ?: emptyList()
         }.flatten().distinctBy { it.plugin.url }""",
