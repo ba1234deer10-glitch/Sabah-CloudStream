@@ -145,8 +145,12 @@ replace_once(
                     binding.homeClock.isVisible = false
                 }
             }""",
-    """            // Sabah edition: keep the live clock visible on phone and TV layouts.
-            binding.homeClock.isVisible = true"""
+    """            // Sabah edition: keep the live clock visible above home content on phone and TV.
+            binding.homeClock.apply {
+                isVisible = true
+                bringToFront()
+                translationZ = 100f
+            }"""
 )
 
 # Add a readable live clock to the phone home screen.
