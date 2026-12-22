@@ -1,0 +1,52 @@
+name: Build Sabah CloudStream
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sabah-cloudstream-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Sabah build configuration
+        uses: actions/checkout@v4
+
+      - name: Checkout upstream CloudStream source
+        uses: actions/checkout@v4
+        with:
+          repository: recloudstream/cloudstream
+          ref: master
+          path: cloudstream
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build stable release APK
+        working-directory: cloudstream
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleStableRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sabah-CloudStream-APK
+          path: cloudstream/app/build/outputs/apk/stable/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
