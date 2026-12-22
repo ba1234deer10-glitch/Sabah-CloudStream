@@ -44,7 +44,10 @@ jobs:
         working-directory: cloudstream
         run: |
           chmod +x gradlew
+          started_at=$(date +%s)
           ./gradlew --no-daemon assembleStableRelease
+          finished_at=$(date +%s)
+          echo "SabahPerf: Android release build completed in $((finished_at - started_at)) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
