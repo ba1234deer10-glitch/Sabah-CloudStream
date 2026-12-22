@@ -59,6 +59,41 @@ replace_once(
         }.flatten().distinctBy { it.plugin.url }"""
 )
 
+
+# Record repository metadata fetch latency and cache hits in Logcat/build diagnostics.
+replace_once(
+    "cloudstream/app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt",
+    """        val now = System.currentTimeMillis()
+        repositoryCacheMutex.withLock {
+            repositoryPluginsCache[repository.url]?.let { (savedAt, plugins) ->
+                if (now - savedAt < repositoryCacheTtlMs) return plugins
+            }
+        }
+
+        val fresh = RepositoryManager.getRepoPlugins(repository)?.toList() ?: emptyList()
+        repositoryCacheMutex.withLock {
+            repositoryPluginsCache[repository.url] = System.currentTimeMillis() to fresh
+        }
+        return fresh""",
+    """        val startedAt = System.nanoTime()
+        val now = System.currentTimeMillis()
+        repositoryCacheMutex.withLock {
+            repositoryPluginsCache[repository.url]?.let { (savedAt, plugins) ->
+                if (now - savedAt < repositoryCacheTtlMs) {
+                    println("SabahPerf: repository cache hit in ${(System.nanoTime() - startedAt) / 1_000_000} ms")
+                    return plugins
+                }
+            }
+        }
+
+        val fresh = RepositoryManager.getRepoPlugins(repository)?.toList() ?: emptyList()
+        repositoryCacheMutex.withLock {
+            repositoryPluginsCache[repository.url] = System.currentTimeMillis() to fresh
+        }
+        println("SabahPerf: repository refresh completed in ${(System.nanoTime() - startedAt) / 1_000_000} ms")
+        return fresh"""
+)
+
 print("Sabah patches applied successfully.")
 
 # Show the local clock on the phone home screen as well as the TV layout.
