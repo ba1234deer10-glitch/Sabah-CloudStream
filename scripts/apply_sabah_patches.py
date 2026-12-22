@@ -60,3 +60,80 @@ replace_once(
 )
 
 print("Sabah patches applied successfully.")
+
+# Show the local clock on the phone home screen as well as the TV layout.
+replace_once(
+    "cloudstream/app/src/main/java/com/lagradost/cloudstream3/ui/home/HomeFragment.kt",
+    """            // Load value for toggling Tv layout real time clock. Hide by default at startup
+            // set visibility first, to apply a scroll effect later
+            context?.let {
+                if (isLayout(TV)) {
+                    val settingsManager = PreferenceManager.getDefaultSharedPreferences(it)
+                    val toggleClock =
+                        settingsManager.getBoolean(
+                            getString(R.string.tv_layout_clock_key),
+                            false
+                        )
+                    binding.homeClock.isVisible = toggleClock
+                } else {
+                    binding.homeClock.isVisible = false
+                }
+            }""",
+    """            // Sabah edition: keep the live clock visible on phone and TV layouts.
+            binding.homeClock.isVisible = true"""
+)
+
+# Add a readable live clock to the phone home screen.
+replace_once(
+    "cloudstream/app/src/main/res/layout/fragment_home.xml",
+    """    <TextClock
+            android:id="@+id/home_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />""",
+    """    <TextClock
+            android:id="@+id/home_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="12dp"
+            android:textColor="?attr/textColor"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:format12Hour="hh:mm a"
+            android:format24Hour="HH:mm"
+            android:visibility="visible" />"""
+)
+
+# Show the clock while watching video on phone layouts.
+replace_once(
+    "cloudstream/app/src/main/res/layout/player_custom_layout.xml",
+    """                    <TextClock
+                        android:id="@+id/player_video_clock"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:gravity="end"
+                        android:visibility="gone"
+                        android:textStyle="bold" />""",
+    """                    <TextClock
+                        android:id="@+id/player_video_clock"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:gravity="end"
+                        android:textColor="@android:color/white"
+                        android:textSize="14sp"
+                        android:format12Hour="hh:mm a"
+                        android:format24Hour="HH:mm"
+                        android:visibility="visible"
+                        android:textStyle="bold" />"""
+)
+
+# Default to showing remaining video time; tapping the counter still switches to total duration.
+replace_once(
+    "cloudstream/app/src/main/java/com/lagradost/cloudstream3/ui/player/PlayerView.kt",
+    'var durationMode: Boolean by UserPreferenceDelegate("duration_mode", false)',
+    'var durationMode: Boolean by UserPreferenceDelegate("duration_mode", true)'
+)
+
