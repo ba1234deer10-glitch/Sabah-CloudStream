@@ -34,7 +34,7 @@ replace_once(
                     "com.android.lint",
                     "com.android.kotlin.multiplatform.library"
                 )) {
-                useModule("com.android.tools.build:gradle:\\${requested.version}")
+                useModule("com.android.tools.build:gradle:${requested.version}")
             }
         }
     }
