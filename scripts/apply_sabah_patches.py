@@ -10,6 +10,37 @@ def replace_once(path: str, old: str, new: str) -> None:
         raise SystemExit(f"Expected exactly one patch target in {path}, found {count}")
     file.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+# Resolve Android Gradle plugins directly to the AGP implementation artifact.
+# This avoids relying on the plugin-marker artifact lookup in Gradle's plugin portal.
+replace_once(
+    "cloudstream/settings.gradle.kts",
+    """pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}""",
+    """pluginManagement {
+    repositories {
+        google()
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id in setOf(
+                    "com.android.application",
+                    "com.android.lint",
+                    "com.android.kotlin.multiplatform.library"
+                )) {
+                useModule("com.android.tools.build:gradle:\\${requested.version}")
+            }
+        }
+    }
+}"""
+)
+
 # Give this build a distinct Android package so it can coexist with official CloudStream.
 replace_once(
     "cloudstream/app/build.gradle.kts",
