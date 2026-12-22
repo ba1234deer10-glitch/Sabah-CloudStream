@@ -145,11 +145,20 @@ replace_once(
                     binding.homeClock.isVisible = false
                 }
             }""",
-    """            // Sabah edition: keep the live clock visible above home content on phone and TV.
-            binding.homeClock.apply {
-                isVisible = true
-                bringToFront()
-                translationZ = 100f
+    """            // Load value for toggling Tv layout real time clock. Hide by default at startup
+            // set visibility first, to apply a scroll effect later
+            context?.let {
+                if (isLayout(TV)) {
+                    val settingsManager = PreferenceManager.getDefaultSharedPreferences(it)
+                    val toggleClock =
+                        settingsManager.getBoolean(
+                            getString(R.string.tv_layout_clock_key),
+                            false
+                        )
+                    binding.homeClock.isVisible = toggleClock
+                } else {
+                    binding.homeClock.isVisible = false
+                }
             }"""
 )
 
@@ -165,17 +174,7 @@ replace_once(
             android:id="@+id/home_clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_margin="12dp"
-            android:padding="8dp"
-            android:background="#99000000"
-            android:elevation="8dp"
-            android:textColor="@android:color/white"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:format12Hour="hh:mm a"
-            android:format24Hour="HH:mm"
-            android:visibility="visible" />"""
+            android:visibility="gone" />"""
 )
 
 # Show the clock while watching video on phone layouts.
@@ -210,3 +209,32 @@ replace_once(
     'var durationMode: Boolean by UserPreferenceDelegate("duration_mode", true)'
 )
 
+
+# Place the clock directly in the player root, outside the controls container.
+# This keeps it visible even when playback controls are hidden.
+player_layout = Path("cloudstream/app/src/main/res/layout/player_custom_layout.xml")
+player_xml = player_layout.read_text(encoding="utf-8")
+clock_id = 'android:id="@+id/sabah_video_clock"'
+if clock_id not in player_xml:
+    root_close = player_xml.rfind("</FrameLayout>")
+    if root_close < 0:
+        raise SystemExit("Could not find player root FrameLayout closing tag")
+    overlay = """    <TextClock
+        android:id="@+id/sabah_video_clock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="24dp"
+        android:padding="8dp"
+        android:background="#99000000"
+        android:elevation="20dp"
+        android:textColor="@android:color/white"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:format12Hour="hh:mm a"
+        android:format24Hour="HH:mm"
+        android:visibility="visible" />
+"""
+    player_xml = player_xml[:root_close] + overlay + player_xml[root_close:]
+    player_layout.write_text(player_xml, encoding="utf-8")
